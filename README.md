@@ -15,22 +15,27 @@ How has CalPERS's private equity program performed by vintage year, how much of 
 *(all figures calculated from the 485 funds in the CalPERS table as of 31 March 2026)*
 
 1. **Most of the program's value is still on paper.** CalPERS has committed $163.0B, paid in $130.1B and received $78.6B back in cash, with a further $119.6B of remaining value. Pooled TVPI is **1.52x**, matching CalPERS's reported 1.5x, but pooled DPI is only **0.60x**: about 60% of total value (0.92x of 1.52x) is unrealised.
-   ![DPI vs RVPI by vintage](charts/04_dpi_rvpi_by_vintage.png)
+   ![TVPI and DPI by vintage](charts/final_1_tvpi_dpi_by_vintage.png)
 
 2. **Mature funds have delivered.** For the 181 funds with vintages of 2020 or earlier, pooled TVPI is **1.65x** and DPI **1.16x**, so they have returned more cash than was paid in. The median fund has a 1.6x multiple and an 11.7% net IRR, and only 10 of 181 (5.5%) are below 1.0x.
 
 3. **Cash comes back slowly (the J-curve).** The median fund's DPI first reaches 1.0x at about **9 years** after its vintage. Pooled DPI is 0.45x for 2019–2020 vintages, 0.24x for 2021–2022 and 0.04x for 2023 onwards.
-   ![DPI vs fund age](charts/09_dpi_vs_age.png)
+   ![DPI vs fund age](charts/final_2_j_curve.png)
 
-4. **The unrealised value sits in young funds.** **90%** of remaining value is in vintages 2019 and later, and **75%** in vintages 2021 and later, which CalPERS itself marks "not meaningful". Vintages 2021 onwards are 66% of all commitments.
+4. **The unrealised value sits in young funds.** **90%** of remaining value is in vintages 2019 and later, and **75%** in vintages 2021 and later, which CalPERS itself marks "not meaningful". Vintages 2021 onwards are 66% of all commitments.  
+   ![Unrealised share by vintage](charts/final_5_unrealised_share.png)
 
 5. **Manager choice matters.** Within a vintage, results vary widely: for 2011 the middle half of funds has TVPI between 1.82x and 3.20x, and for 2017 between 1.96x and 3.44x, compared with a narrow 1.37x–1.57x for 2020. Across all mature funds the 10th to 90th percentile multiple runs from 1.12x to 2.70x.
-   ![Quartile band](charts/11_quartile_band.png)
+   ![Quartile band](charts/final_3_tvpi_quartiles.png)
 
-6. **Remaining value is concentrated.** 44 of 485 funds (9%) hold half of the remaining value, and the largest 10 hold 22%. *(Manager-level concentration: to be added.)*
-   ![Concentration](charts/18_concentration.png)
+6. **Remaining value is concentrated.** 44 of 485 funds (9%) hold half of the remaining value, and the largest 10 hold 22%. At manager level, the top 10 managers hold **21%** of commitments and **26%** of remaining value, and 5 of those 10 have no mature funds (vintage 2020 or earlier).
+   ![Top 10 managers](charts/final_4_top10_managers.png)
 
 7. **Validation.** My TVPI (total value ÷ cash in) matches CalPERS's reported investment multiple for all 401 funds that report one.
+
+8. **Fund size has little effect on returns.** In a regression on the 181 mature funds, larger funds show slightly lower multiples, but the effect is not robustly significant (robust p = 0.079). Results are in `outputs/regression_results.csv`.
+   ![Size vs multiple](charts/21_regression_size_vs_multiple.png)
+   ![Residuals](charts/22_regression_residuals.png)
 
 ## Method
 - Source table parsed from the saved CalPERS web page; the untouched table is kept in `data/raw/`.
