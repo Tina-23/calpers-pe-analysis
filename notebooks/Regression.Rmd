@@ -1,0 +1,83 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+This is an [R Markdown](http://rmarkdown.rstudio.com) Notebook. When you execute code within the notebook, the results appear beneath the code. 
+
+Try executing this chunk by clicking the *Run* button within the chunk or by placing your cursor inside it and pressing *Ctrl+Shift+Enter*. 
+
+```{r}
+# Exploratory regression: does fund size explain performance among mature funds?
+library(tidyverse)
+library(sandwich)   # robust standard errors
+library(lmtest)     # coeftest, bptest
+
+d <- read_csv("C:\\Users\\csvr\\calpers-pe-analysis\\calpers-pe-analysis\\data\\processed\\pep_funds_clean.csv", show_col_types = FALSE)
+
+# "N/M" must become NA first: parse_number would otherwise pick up the footnote "1"
+parse_x <- function(x) if_else(str_detect(x, "^N/M"), NA_real_, parse_number(x))
+
+m <- d %>%
+  transmute(fund      = Fund,
+            vintage   = `Vintage Year`,
+            committed = `Capital Committed`,
+            multiple  = parse_x(`Investment Multiple`)) %>%
+  filter(vintage <= 2020, !is.na(multiple)) %>%
+  mutate(log_size  = log(committed / 1e6),     # size in log $M
+         vintage_f = factor(vintage))
+
+stopifnot(nrow(m) == 181)
+
+# Models
+fit1 <- lm(multiple ~ log_size,             data = m)   # size only
+fit2 <- lm(multiple ~ log_size + vintage_f, data = m)   # + vintage fixed effects
+fit3 <- lm(log(multiple) ~ log_size + vintage_f, data = m)
+
+# Robust (HC3) inference
+robust <- function(fit) coeftest(fit, vcov = vcovHC(fit, type = "HC3"))
+robust(fit2)["log_size", ]
+
+# Diagnostics
+bptest(fit2)          # heteroskedasticity
+anova(fit1, fit2)     # do the vintage dummies add anything?
+
+# Results table
+tidy_row <- function(fit, name) {
+  rb <- robust(fit)["log_size", ]
+  tibble(model = name, n = nobs(fit),
+         r2 = summary(fit)$r.squared, adj_r2 = summary(fit)$adj.r.squared,
+         size_coef = rb["Estimate"], robust_se = rb["Std. Error"],
+         robust_p = rb["Pr(>|t|)"],
+         classical_p = summary(fit)$coefficients["log_size", "Pr(>|t|)"])
+}
+res <- bind_rows(tidy_row(fit1, "M1: size only"),
+                 tidy_row(fit2, "M2: + vintage effects"),
+                 tidy_row(fit3, "M3: log(multiple), + vintage effects"))
+dir.create("outputs", showWarnings = FALSE)
+write_csv(res, "outputs/regression_results.csv")
+print(res, width = Inf)
+
+# Charts
+p1 <- ggplot(m, aes(committed / 1e6, multiple)) +
+  geom_point(alpha = .6, colour = "#4C78A8") + scale_x_log10() +
+  geom_smooth(method = "lm", se = TRUE, colour = "#C0392B") +
+  labs(title = "Fund size vs multiple, mature funds",
+       x = "commitment ($M, log scale)", y = "multiple (x)") + theme_minimal()
+ggsave("charts/21_regression_size_vs_multiple.png", p1, width = 8, height = 5, dpi = 130)
+
+p2 <- tibble(fitted = fitted(fit2), resid = resid(fit2)) %>%
+  ggplot(aes(fitted, resid)) + geom_point(alpha = .6, colour = "#4C78A8") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "Residuals vs fitted (M2)", x = "fitted", y = "residual") + theme_minimal()
+
+ggsave(file.path(repo, "charts", "22_regression_residuals.png"), p2, width = 8, height = 5, dpi = 130)
+
+dir.create(file.path(repo, "outputs"), showWarnings = FALSE)
+write_csv(res, file.path(repo, "outputs", "regression_results.csv"))
+```
+
+Add a new chunk by clicking the *Insert Chunk* button on the toolbar or by pressing *Ctrl+Alt+I*.
+
+When you save the notebook, an HTML file containing the code and output will be saved alongside it (click the *Preview* button or press *Ctrl+Shift+K* to preview the HTML file).
+
+The preview shows you a rendered HTML copy of the contents of the editor. Consequently, unlike *Knit*, *Preview* does not run any R code chunks. Instead, the output of the chunk when it was last run in the editor is displayed.
